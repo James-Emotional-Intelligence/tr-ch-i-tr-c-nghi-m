@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi: Cấu Trúc Nguyên Tử</title>
+    <style>
+        :root {
+            --primary-color: #4facfe;
+            --secondary-color: #00f2fe;
+            --accent-color: #ff0055;
+            --correct-color: #00b09b;
+            --wrong-color: #ff5f6d;
+            --bg-color: #1a1a2e;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --text-color: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), #16213e);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        /* Background Animation */
+        .background-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 10s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+
+        /* Game Container */
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.5s ease;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(79, 172, 254, 0.5);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 242, 254, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 242, 254, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+            opacity: 1;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #aaa;
+        }
+
+        .hud-item span {
+            color: white;
+            margin-left: 5px;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Question */
+        .question-text {
+            font-size: 1.4rem;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        /* Options */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 { font-size: 1.8rem; }
+            .question-text { font-size: 1.2rem; }
+        }
+
+        .option-card {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .option-card:hover {
+            background: rgba(255,255,255,0.15);
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .option-card.correct {
+            background: var(--correct-color);
+            border-color: var(--correct-color);
+            box-shadow: 0 0 20px rgba(0, 176, 155, 0.6);
+            animation: pulse 0.5s;
+        }
+
+        .option-card.wrong {
+            background: var(--wrong-color);
+            border-color: var(--wrong-color);
+            animation: shake 0.5s;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Result Screen */
+        .score-display {
+            font-size: 4rem;
+            font-weight: bold;
+            margin: 20px 0;
+            background: linear-gradient(to right, #f8b500, #fceabb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .feedback-text {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            color: #ddd;
+        }
+
+        /* Controls */
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.7;
+            z-index: 100;
+        }
+        .sound-toggle:hover { opacity: 1; }
+
+        /* Canvas for confetti */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-particles" id="bgParticles"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <button class="sound-toggle" id="soundBtn" title="Bật/Tắt âm thanh">🔊</button>
+
+    <div class="game-container">
+        
+        <!-- START SCREEN -->
+        <div id="startScreen" class="screen active">
+            <h1>CẤU TRÚC NGUYÊN TỬ</h1>
+            <p style="margin-bottom: 30px; font-size: 1.2rem; color: #ccc;">Khám phá thế giới vi mô qua trò chơi trắc nghiệm</p>
+            <div style="font-size: 3rem; margin-bottom: 30px;">⚛️</div>
+            <button class="btn" onclick="game.start()">BẮT ĐẦU NGAY</button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quizScreen" class="screen">
+            <div class="hud">
+                <div class="hud-item">Câu: <span id="questionCount">1/10</span></div>
+                <div class="hud-item">Điểm: <span id="scoreDisplay">0</span></div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+            
+            <div class="question-text" id="questionText">Loading...</div>
+            
+            <div class="options-grid" id="optionsContainer">
+                <!-- Options will be injected here -->
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="resultScreen" class="screen">
+            <h1>KẾT QUẢ</h1>
+            <div class="score-display" id="finalScore">0</div>
+            <p class="feedback-text" id="finalFeedback">Bạn đã làm rất tốt!</p>
+            <button class="btn" onclick="game.restart()">CHƠI LẠI</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA ---
+        const quizData = [
+            {
+                question: "Nguyên tử được mô tả là 'đơn vị cơ bản của vật chất'. Điều này có nghĩa gì?",
+                options: [
+                    "Các nguyên tử là các hạt lớn nhất trong vũ trụ.",
+                    "Vật chất chỉ có thể tồn tại dưới dạng nguyên tử.",
+                    "Nguyên tử là khối xây dựng nhỏ nhất của tất cả vật chất.",
+                    "Vật chất được tạo thành từ nhiều loại đơn vị khác nhau."
+                ],
+                correct: 2
+            },
+            {
+                question: "Thành phần cơ bản nào sau đây cấu tạo nên nguyên tử?",
+                options: [
+                    "Proton",
+                    "Photon",
+                    "Phân tử",
+                    "Khối lượng"
+                ],
+                correct: 0
+            },
+            {
+                question: "Nguyên tử carbon (6 proton) và nguyên tử oxy (8 proton) khác nhau chủ yếu ở điểm nào?",
+                options: [
+                    "Kích thước của các lớp electron.",
+                    "Lực hấp dẫn giữa proton và electron.",
+                    "Số lượng proton trong hạt nhân.",
+                    "Số lượng neutron trong hạt nhân."
+                ],
+                correct: 2
+            },
+            {
+                question: "Một nguyên tử trung hòa có 15 proton. Nguyên tử này có bao nhiêu electron?",
+                options: [
+                    "10 electron",
+                    "15 electron",
+                    "20 electron",
+                    "30 electron"
+                ],
+                correct: 1
+            },
+            {
+                question: "Vai trò chính của neutron trong hạt nhân nguyên tử là gì?",
+                options: [
+                    "Giúp giữ cho hạt nhân ổn định bằng cách giảm lực đẩy.",
+                    "Xác định nguyên tố hóa học của nguyên tử.",
+                    "Mang điện tích âm và quay quanh hạt nhân.",
+                    "Tạo ra lực hấp dẫn giữa proton và electron."
+                ],
+                correct: 0
+            },
+            {
+                question: "Hạt mang điện tích âm trong nguyên tử là gì?",
+                options: [
+                    "Hạt nhân",
+                    "Neutron",
+                    "Electron",
+                    "Proton"
+                ],
+                correct: 2
+            },
+            {
+                question: "Tại sao phát biểu 'hạt nhân chiếm phần lớn thể tích nguyên tử' là sai?",
+                options: [
+                    "Hạt nhân có kích thước lớn hơn so với toàn bộ nguyên tử.",
+                    "Hạt nhân chiếm gần như toàn bộ khối lượng, nhưng rất nhỏ về kích thước.",
+                    "Toàn bộ nguyên tử chỉ bao gồm hạt nhân.",
+                    "Electron chiếm phần lớn thể tích của nguyên tử."
+                ],
+                correct: 1
+            },
+            {
+                question: "Một nguyên tử có 11 electron. Nếu lớp 1 và 2 đã đầy (2+8), lớp thứ 3 có bao nhiêu electron?",
+                options: [
+                    "2 electron",
+                    "3 electron",
+                    "8 electron",
+                    "1 electron"
+                ],
+                correct: 3
+            },
+            {
+                question: "Nguyên tử hidro được mô tả là có bao nhiêu proton?",
+                options: [
+                    "0 proton",
+                    "8 proton",
+                    "1 proton",
+                    "2 proton"
+                ],
+                correct: 2
+            },
+            {
+                question: "Tại sao việc hiểu cấu trúc nguyên tử lại quan trọng trong hóa học và vật lý?",
+                options: [
+                    "Giúp chúng ta tạo ra các nguyên tố mới.",
+                    "Giải thích sự hình thành của các thiên hà.",
+                    "Chỉ liên quan đến việc xác định khối lượng nguyên tử.",
+                    "Là nền tảng để nghiên cứu và hiểu thế giới."
+                ],
+                correct: 3
+            }
+        ];
+
+        // --- AUDIO SYSTEM (Web Audio API) ---
+        class SoundSystem {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.enabled = true;
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                document.getElementById('soundBtn').textContent = this.enabled ? '🔊' : '🔇';
+                return this.enabled;
+            }
+
+            playTone(freq, type, duration, vol = 0.1) {
+                if (!this.enabled) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+
+            playClick() {
+                this.playTone(800, 'sine', 0.1, 0.05);
+            }
+
+            playCorrect() {
+                if (!this.enabled) return;
+                const now = this.ctx.currentTime;
+                // Arpeggio C Major
+                this.playTone(523.25, 'sine', 0.3, 0.1); // C5
+                setTimeout(() => this.playTone(659.25, 'sine', 0.3, 0.1), 100); // E5
+                setTimeout(() => this.playTone(783.99, 'sine', 0.4, 0.1), 200); // G5
+            }
+
+            playWrong() {
+                if (!this.enabled) return;
+                // Dissonant sound
+                this.playTone(150, 'sawtooth', 0.4, 0.1);
+                setTimeout(() => this.playTone(140, 'sawtooth', 0.4, 0.1), 100);
+            }
+
+            playWin() {
+                if (!this.enabled) return;
+                // Victory fanfare
+                let notes = [523, 659, 783, 1046];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.4, 0.1), i * 150));
+            }
+        }
+
+        const audio = new SoundSystem();
+
+        // --- GAME LOGIC ---
+        const game = {
+            currentQuestionIndex: 0,
+            score: 0,
+            isAnswering: false,
+
+            init() {
+                this.createBackgroundParticles();
+                document.getElementById('soundBtn').addEventListener('click', () => audio.toggle());
+            },
+
+            createBackgroundParticles() {
+                const container = document.getElementById('bgParticles');
+                for(let i=0; i<20; i++) {
+                    let p = document.createElement('div');
+                    p.className = 'particle';
+                    const size = Math.random() * 10 + 5;
+                    p.style.width = size + 'px';
+                    p.style.height = size + 'px';
+                    p.style.left = Math.random() * 100 + '%';
+                    p.style.animationDuration = (Math.random() * 10 + 5) + 's';
+                    p.style.animationDelay = (Math.random() * 5) + 's';
+                    container.appendChild(p);
+                }
+            },
+
+            start() {
+                audio.playClick();
+                // Resume AudioContext if suspended (browser policy)
+                if (audio.ctx.state === 'suspended') audio.ctx.resume();
+
+                // STOP CONFETTI WHEN STARTING
+                stopConfetti();
+
+                this.score = 0;
+                this.currentQuestionIndex = 0;
+                this.updateHUD();
+                this.showScreen('quizScreen');
+                this.loadQuestion();
+            },
+
+            restart() {
+                audio.playClick();
+                this.start();
+            },
+
+            showScreen(id) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+            },
+
+            updateHUD() {
+                document.getElementById('scoreDisplay').innerText = this.score;
+                document.getElementById('questionCount').innerText = `${this.currentQuestionIndex + 1}/${quizData.length}`;
+                const progressPercent = ((this.currentQuestionIndex) / quizData.length) * 100;
+                document.getElementById('progressBar').style.width = `${progressPercent}%`;
+            },
+
+            loadQuestion() {
+                this.isAnswering = true;
+                this.updateHUD();
+                
+                const q = quizData[this.currentQuestionIndex];
+                document.getElementById('questionText').innerText = q.question;
+                
+                const container = document.getElementById('optionsContainer');
+                container.innerHTML = '';
+
+                q.options.forEach((opt, index) => {
+                    const btn = document.createElement('div');
+                    btn.className = 'option-card';
+                    btn.innerText = opt;
+                    btn.onclick = () => this.handleAnswer(index, btn);
+                    container.appendChild(btn);
+                });
+            },
+
+            handleAnswer(selectedIndex, btnElement) {
+                if (!this.isAnswering) return;
+                this.isAnswering = false;
+
+                const q = quizData[this.currentQuestionIndex];
+                const isCorrect = selectedIndex === q.correct;
+
+                // Visual feedback
+                if (isCorrect) {
+                    btnElement.classList.add('correct');
+                    audio.playCorrect();
+                    this.score += 10;
+                } else {
+                    btnElement.classList.add('wrong');
+                    audio.playWrong();
+                    // Show correct one
+                    const allOpts = document.getElementById('optionsContainer').children;
+                    allOpts[q.correct].classList.add('correct');
+                }
+
+                // Wait and move to next
+                setTimeout(() => {
+                    this.currentQuestionIndex++;
+                    if (this.currentQuestionIndex < quizData.length) {
+                        this.loadQuestion();
+                    } else {
+                        this.endGame();
+                    }
+                }, 1500);
+            },
+
+            endGame() {
+                this.showScreen('resultScreen');
+                document.getElementById('finalScore').innerText = this.score + " / " + (quizData.length * 10);
+                
+                let feedback = "";
+                if (this.score === quizData.length * 10) {
+                    feedback = "Xuất sắc! Bạn là một chuyên gia về nguyên tử! ⚛️";
+                    audio.playWin();
+                    startConfetti(); // Start continuous confetti
+                } else if (this.score >= quizData.length * 7) {
+                    feedback = "Làm rất tốt! Kiến thức của bạn rất vững.";
+                    audio.playWin();
+                    startConfetti(); // Start continuous confetti
+                } else {
+                    feedback = "Hãy cố gắng hơn lần sau nhé!";
+                }
+                document.getElementById('finalFeedback').innerText = feedback;
+            }
+        };
+
+        // --- CONFETTI (Continuous) ---
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationId;
+        let isConfettiRunning = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createParticle() {
+            const colors = ['#f00', '#0f0', '#00f', '#ff0', '#0ff', '#f0f', '#00b09b', '#4facfe'];
+            return {
+                x: Math.random() * canvas.width,
+                y: -10, // Start above screen
+                vx: (Math.random() - 0.5) * 5,
+                vy: Math.random() * 5 + 2, // Fall down
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 8 + 3,
+                rotation: Math.random() * 360,
+                rotationSpeed: (Math.random() - 0.5) * 10
+            };
+        }
+
+        function startConfetti() {
+            if (isConfettiRunning) return;
+            isConfettiRunning = true;
+            // Create initial batch
+            for (let i = 0; i < 50; i++) {
+                particles.push(createParticle());
+                particles[particles.length-1].y = Math.random() * canvas.height; // Fill screen initially
+            }
+            updateConfetti();
+        }
+
+        function stopConfetti() {
+            isConfettiRunning = false;
+            particles = [];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            cancelAnimationFrame(animationId);
+        }
+
+        function updateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Add new particles continuously to keep it going
+            if (isConfettiRunning && particles.length < 150) {
+                if (Math.random() < 0.2) { // Add chance to control density
+                     particles.push(createParticle());
+                }
+            }
+
+            for (let i = 0; i < particles.length; i++) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+                
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                ctx.restore();
+
+                // Remove if out of screen
+                if (p.y > canvas.height) {
+                    if (isConfettiRunning) {
+                        // Recycle to top
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    } else {
+                        particles.splice(i, 1);
+                        i--;
+                    }
+                }
+            }
+            
+            if (isConfettiRunning || particles.length > 0) {
+                animationId = requestAnimationFrame(updateConfetti);
+            }
+        }
+
+        // Init
+        game.init();
+
+    </script>
+</body>
+</html>
